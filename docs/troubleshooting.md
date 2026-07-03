@@ -155,3 +155,39 @@ port 18000.
 **Prevention:** port 8000 is a popular default for local dev servers. This repo's
 compose file now uses host port 18000 for the Gateway. If you change it, update every
 `--gateway-url` reference in the runbook to match.
+
+## Gateway rejects CLI calls with "AccessId p-xxxx isn't authorized to perform actions on this route"
+
+**Symptom:** the Gateway is healthy, but any client call through it fails:
+
+```
+ERROR: Invalid client credentials - AccessId p-xxxx isn't authorized to perform
+actions on this route (Gateway: XXXXXXXX)
+```
+
+**Diagnosis:** by default a Gateway only accepts requests from the access ID it was
+started with (`GATEWAY_ACCESS_ID`). Any other identity, including your own CLI profile
+or console login, is denied. Compare the access ID in the error against the one in
+your gateway env; if they differ, this is your problem.
+
+**Resolution:** grant the client identity explicit permission via the
+`ALLOWED_ACCESS_PERMISSIONS` environment variable on the gateway container:
+
+```
+ALLOWED_ACCESS_PERMISSIONS='[{"name": "cli-admin", "access_id": "p-xxxx", "permissions": ["admin"]}]'
+```
+
+In this repo, set `CLI_ACCESS_ID` in `deploy/docker-compose/.env` and recreate the
+container: `docker compose up -d --force-recreate gateway`.
+
+Validation step: rerun the failing CLI command; the gateway log shows no new
+"Invalid client credentials" line.
+
+**Prevention:** decide up front which identities need Gateway access: the gateway's
+own ID (automatic) plus each human or service ID that will call it. Add them all to
+`ALLOWED_ACCESS_PERMISSIONS` before first start. Scope permissions tighter than
+`admin` once things work.
+
+*Feedback candidate:* the deny message names the rejected access ID but not the fix.
+A hint like "add this ID to ALLOWED_ACCESS_PERMISSIONS on the Gateway" would turn a
+forum search into a config edit.

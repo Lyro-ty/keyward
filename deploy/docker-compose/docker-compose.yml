@@ -16,6 +16,12 @@ services:
       GATEWAY_ACCESS_KEY: ${GATEWAY_ACCESS_KEY:?create deploy/docker-compose/.env}
       GATEWAY_ACCESS_TYPE: access_key
       CLUSTER_NAME: keyward-local
+      # The Gateway rejects every access ID except its own unless listed here.
+      # CLI_ACCESS_ID = the access ID your `akeyless configure` profile uses.
+      ALLOWED_ACCESS_PERMISSIONS: >-
+        [{"name": "cli-admin",
+          "access_id": "${CLI_ACCESS_ID:?create deploy/docker-compose/.env}",
+          "permissions": ["admin"]}]
     depends_on:
       postgres:
         condition: service_healthy
