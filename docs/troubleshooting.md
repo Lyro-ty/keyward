@@ -191,3 +191,44 @@ own ID (automatic) plus each human or service ID that will call it. Add them all
 *Feedback candidate:* the deny message names the rejected access ID but not the fix.
 A hint like "add this ID to ALLOWED_ACCESS_PERMISSIONS on the Gateway" would turn a
 forum search into a config edit.
+
+## Target create fails with 401 "failed to obtain upload secret credentials"
+
+**Symptom:** `akeyless target create db ...` fails even though the CLI authenticates
+fine:
+
+```
+failed to create target: Desc: failed to obtain upload secret credentials, Error:
+Status 401 Unauthorized, Error: UnauthorizedAccess. Message: account id: acc-xxxx,
+access id: p-xxxx. unauthorized access for access id p-xxxx.
+```
+
+**Diagnosis:** read the access ID in the error carefully. If it is the GATEWAY's
+access ID rather than your CLI profile's, the gateway is the one being denied. Target
+credentials are uploaded through the Gateway, so the Gateway acts against the SaaS
+with its own identity. A newly created auth method has no Access Role, so it is
+denied everything by default.
+
+**Resolution:** create an Access Role, grant it item and target permissions, and
+associate the gateway's auth method with it:
+
+```
+akeyless create-role --name keyward-gateway-role
+akeyless set-role-rule --role-name keyward-gateway-role --path "/keyward/*" --capability read --capability create --capability update --capability list
+akeyless set-role-rule --role-name keyward-gateway-role --path "/*" --rule-type target-rule --capability read --capability create --capability update --capability list
+akeyless assoc-role-am --role-name keyward-gateway-role --am-name <gateway-auth-method-name>
+```
+
+Note that `assoc-role-am` takes the auth method NAME, not the p-xxxx access ID.
+
+Validation step: rerun the target create command; it returns without error and the
+target appears in `akeyless target list` (or the console Targets page).
+
+**Prevention:** when creating an auth method for a gateway, associate it with an
+appropriately scoped Access Role at creation time. Track every identity you create
+and what role it holds; unexplained 401s are almost always a role gap on whichever
+identity the error names.
+
+*Feedback candidate:* "failed to obtain upload secret credentials" does not say WHICH
+identity was denied doing WHAT. Surfacing "the Gateway (p-xxxx) lacks target create
+permission" would make this self-service.
