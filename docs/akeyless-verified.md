@@ -85,12 +85,14 @@ Differences from what SPEC §10.4 led us to expect:
 
 - Whether the get-value response shape varies by producer type or CLI/SDK version.
   The shape above is authoritative for PostgreSQL + CLI 1.140.0 only.
-- Whether `tmp_creds_id` for dynamic-secret-tmp-creds-delete equals the `id` field
-  from the get-value payload (== the tmp username) or an internal id from
-  tmp-creds-get. Resolve live before recording the break-glass demo (D7).
-  CLI spelling now CONFIRMED: `akeyless dynamic-secret tmp-creds get|delete|update
-  --name <path> --gateway-url <url>`. Note the invoking identity needs BOTH a SaaS
-  role with read on the producer item AND gateway authorization (allow-list entry
-  or the gateway's own identity) — agent-tier identities get 401
-  NotAllowedForThisGateway on tmp-creds routes, which is correct posture:
-  break-glass is an operator power, not an agent power.
+- ~~tmp_creds_id mapping~~ **RESOLVED live (2026-07-03):** `TmpUserData.id` from
+  tmp-creds-get equals the get-value payload `id` equals the tmp username — our
+  `lease_id` is the correct handle for `dynamic-secret-tmp-creds-delete`. Full
+  break-glass sequence validated: agent mints, operator enumerates (record carries
+  the minting access_id in sub_claims — server-side attribution), operator deletes
+  by id, temp user gone from pg_roles within seconds, ~4 minutes before TTL.
+  CLI: `akeyless dynamic-secret tmp-creds get|delete --name <path>
+  [--tmp-creds-id <id>] --gateway-url <url>`. The invoking identity needs BOTH a
+  SaaS admin-tier role AND a gateway allow-list entry — agent identities correctly
+  get 401 NotAllowedForThisGateway: break-glass is an operator power, not an
+  agent power.
