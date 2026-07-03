@@ -1,0 +1,34 @@
+# Local Keyward stack: Akeyless Gateway + Postgres target.
+# Requires a .env file in this directory (never committed) with:
+#   GATEWAY_ACCESS_ID, GATEWAY_ACCESS_KEY, POSTGRES_PASSWORD
+services:
+  gateway:
+    image: akeyless/gateway:latest
+    container_name: keyward-gateway
+    ports:
+      - "8000:8000" # console at /console, REST API at /api/v2
+    environment:
+      GATEWAY_ACCESS_ID: ${GATEWAY_ACCESS_ID:?create deploy/docker-compose/.env}
+      GATEWAY_ACCESS_KEY: ${GATEWAY_ACCESS_KEY:?create deploy/docker-compose/.env}
+      GATEWAY_ACCESS_TYPE: access_key
+      CLUSTER_NAME: keyward-local
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16
+    container_name: keyward-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?create deploy/docker-compose/.env}
+      POSTGRES_DB: keyward
+    volumes:
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d keyward"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
