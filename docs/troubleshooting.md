@@ -39,6 +39,14 @@ Validation step: `akeyless --version` prints the CLI banner instead of an exec e
 - `x86_64` uses `cli-linux-amd64`
 - `aarch64` uses `cli-linux-arm64`
 
+Two follow-up traps we hit on the same host:
+
+- Re-running the download from shell history fetched the wrong-arch URL a second time.
+  After fixing, verify with `file $(which akeyless)` and confirm it says your
+  architecture, not just that a file exists.
+- bash caches command locations. After replacing the binary run `hash -r` (or open a
+  new terminal) so the shell picks up the new path.
+
 *Feedback candidate:* the CLI install docs lead with the amd64 URL and do not show an
 architecture check first. A one line "run uname -m, then pick your build" note (or a
 detect-and-download install script) would prevent this on every ARM host, including
