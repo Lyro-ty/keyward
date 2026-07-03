@@ -87,3 +87,71 @@ nag appears on every arm64 invocation.
 architecture check first. A one line "run uname -m, then pick your build" note (or a
 detect-and-download install script) would prevent this on every ARM host, including
 Apple Silicon VMs and Graviton.
+
+## Gateway container fails on ARM with "platform (linux/amd64) does not match"
+
+**Symptom:** `docker compose up` on an aarch64 host warns and the Gateway container
+cannot run:
+
+```
+! gateway  The requested image's platform (linux/amd64) does not match the detected
+host platform (linux/arm64/v8) and no specific platform was requested
+```
+
+**Diagnosis:** Akeyless publishes amd64 only images. Confirmed with
+`docker manifest inspect akeyless/gateway:latest` (single arch, no arm64 entry; same
+for `akeyless/base:latest-akeyless`). Without x86 emulation registered, amd64
+containers cannot execute at all. Confirm emulation is missing with:
+
+```
+docker run --rm --platform linux/amd64 alpine uname -m
+exec /bin/uname: exec format error
+```
+
+**Resolution:**
+
+- Register qemu binfmt handlers once per host:
+  `docker run --privileged --rm tonistiigi/binfmt --install amd64`
+- Validate: `docker run --rm --platform linux/amd64 alpine uname -m` prints `x86_64`.
+- Pin the platform in docker-compose.yml under the gateway service:
+  `platform: linux/amd64`
+- Bring the stack up again. Expect slower Gateway startup under emulation.
+
+**Prevention:** the compose file in this repo now pins `platform: linux/amd64` with a
+comment pointing at the binfmt command. Run the binfmt install once on any new ARM
+host before `docker compose up`.
+
+*Feedback candidate:* no arm64 Gateway images on Docker Hub. ARM developer machines
+(Apple Silicon, Graviton, NVIDIA ARM workstations) must run the Gateway under qemu
+emulation, which is undocumented and slow.
+
+## Gateway port bind fails with "address already in use" on 8000
+
+**Symptom:**
+
+```
+Error response from daemon: failed to set up container networking: driver failed
+programming external connectivity on endpoint keyward-gateway: failed to bind host
+port 0.0.0.0:8000/tcp: address already in use
+```
+
+**Diagnosis:** another local process already owns port 8000. Find it with:
+
+```
+ss -ltnp | grep ':8000'
+```
+
+In our case a local developer service was listening on 127.0.0.1:8000.
+
+**Resolution:** remap the Gateway to a free host port instead of killing the other
+process. In docker-compose.yml: `"18000:8000"`. The container port stays 8000.
+
+- Gateway console becomes `http://localhost:18000/console`
+- Every CLI `--gateway-url` in this project becomes `http://localhost:18000`
+
+Validation step: `docker compose up -d` starts cleanly and the console loads on
+port 18000.
+
+**Prevention:** port 8000 is a popular default for local dev servers. This repo's
+compose file now uses host port 18000 for the Gateway. If you change it, update every
+`--gateway-url` reference in the runbook to match.

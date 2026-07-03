@@ -5,8 +5,12 @@ services:
   gateway:
     image: akeyless/gateway:latest
     container_name: keyward-gateway
+    # Akeyless publishes amd64-only images; on ARM hosts this runs under qemu
+    # emulation (requires binfmt handlers: docker run --privileged --rm
+    # tonistiigi/binfmt --install amd64). Expect slower startup.
+    platform: linux/amd64
     ports:
-      - "8000:8000" # console at /console, REST API at /api/v2
+      - "18000:8000" # host 18000 to avoid common local services on 8000; console at /console
     environment:
       GATEWAY_ACCESS_ID: ${GATEWAY_ACCESS_ID:?create deploy/docker-compose/.env}
       GATEWAY_ACCESS_KEY: ${GATEWAY_ACCESS_KEY:?create deploy/docker-compose/.env}
