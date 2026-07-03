@@ -35,11 +35,33 @@ live docs contradict SPEC.md Part 10, this file wins.
 - **Free tier limits:** 5 clients, 5 dynamic secrets, 1 Gateway cluster
   (https://www.akeyless.io/pricing/). Sufficient for this project.
 
-## Still UNCONFIRMED (resolve during M-1)
+## `dynamic-secret get-value` response — CONFIRMED live (M-1, 2026-07-03)
 
-- **`dynamic-secret get-value` response field names.** The REST reference types the
-  response as a generic string map; no example payload in the docs. Capture the real
-  JSON during M-1 (redact the password) before the broker parses it in M1. Do not
-  hard-code `username`/`password`/`lease_id` field names until observed live.
+Observed against a real Gateway (CLI 1.140.0, PostgreSQL producer, 5m TTL):
+
+```json
+{
+  "id": "tmp_keywardpg-read_p-6zuav45ne6etam_zo2nS",
+  "password": "<redacted>",
+  "ttl_in_minutes": "5",
+  "user": "tmp_keywardpg-read_p-6zuav45ne6etam_zo2nS"
+}
+```
+
+Differences from what SPEC §10.4 led us to expect:
+
+- Field names are `user` and `id`, not `username` / `lease_id`. In this payload `id`
+  equals `user`; treat `id` as the lease handle.
+- TTL arrives as `ttl_in_minutes`, a STRING ("5"), not `lease_duration` ("768h").
+  No `lease_renewable` field observed.
+- The temp username prefix is `tmp_` with underscores (also embeds producer path and
+  gateway access id), not `tmp.*` with a dot as the docs suggest.
+- The broker's `EphemeralCredential` parsing (M1) must map: `user` -> username,
+  `password` -> password, `id` -> lease id, `ttl_in_minutes` -> ttl.
+
+## Still UNCONFIRMED
+
 - **Python SDK method names** (`get_dynamic_secret_value`, `list_items`) — verify when
   writing the M1 client wrapper.
+- Whether the get-value response shape varies by producer type or CLI/SDK version.
+  The shape above is authoritative for PostgreSQL + CLI 1.140.0 only.
