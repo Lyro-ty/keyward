@@ -56,3 +56,13 @@ def test_secrets_redacted_in_repr(monkeypatch: pytest.MonkeyPatch) -> None:
     settings = load_settings()
     assert "SENTINEL-access-key-9b2e" not in repr(settings)
     assert "SENTINEL-access-key-9b2e" not in settings.model_dump_json()
+
+
+def test_empty_env_values_fall_back_to_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("KEYWARD_ACCESS_ID", "p-test123")
+    monkeypatch.setenv("KEYWARD_ACCESS_KEY", "k")
+    monkeypatch.setenv("KEYWARD_AUTH_TYPE", "")
+    monkeypatch.setenv("KEYWARD_GATEWAY_URL", "")
+    settings = load_settings()
+    assert settings.auth_type is AuthType.API_KEY
+    assert settings.gateway_url is None

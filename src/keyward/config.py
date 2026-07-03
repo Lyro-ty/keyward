@@ -19,7 +19,13 @@ class AuthType(StrEnum):
 
 
 class KeywardSettings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="KEYWARD_", env_file=".env", extra="forbid")
+    model_config = SettingsConfigDict(
+        env_prefix="KEYWARD_",
+        env_file=".env",
+        extra="forbid",
+        # An empty KEYWARD_* line in .env means "unset", not "empty value".
+        env_ignore_empty=True,
+    )
 
     # Akeyless SaaS API for auth; the self-hosted Gateway for dynamic secrets.
     akeyless_api_url: str = "https://api.akeyless.io"

@@ -59,9 +59,32 @@ Differences from what SPEC §10.4 led us to expect:
 - The broker's `EphemeralCredential` parsing (M1) must map: `user` -> username,
   `password` -> password, `id` -> lease id, `ttl_in_minutes` -> ttl.
 
+## Python SDK — CONFIRMED (akeyless 5.0.28, checked against repo + reference, 2026-07-03)
+
+- Client: `akeyless.Configuration(host=...)` + `V2Api`. The host CAN be a self-hosted
+  Gateway; on the new single-port Gateway the REST v2 path is `<gateway>/api/v2`.
+  Auth also proxies through the Gateway (it needs outbound 443 to SaaS).
+- Auth: `akeyless.Auth(access_id=..., access_key=...)` — access_type default is
+  `"access_key"` (NOT "api_key"). UID: `Auth(access_type="universal_identity",
+  access_id=..., uid_token=...)`. Response: `res.token`, `res.expiration`.
+- Retrieval: `api.dynamic_secret_get_value(akeyless.DynamicSecretGetValue(name=...,
+  token=...))` returns a plain dict. Legacy alias `get_dynamic_secret_value` also
+  exists; both live, neither deprecated.
+- **Break-glass revoke:** `api.dynamic_secret_tmp_creds_delete(
+  akeyless.DynamicSecretTmpCredsDelete(name=<producer path>, tmp_creds_id=<id> |
+  revoke_all=True, token=...))`. Enumerate live temp creds first with
+  `dynamic_secret_tmp_creds_get(name=...)` -> list of TmpUserData(id, ...).
+  `gateway_revoke_tmp_users` is deprecated in its favor. **Do NOT use
+  `revoke_creds`**: it revokes tokens (not temp users) and the generated SDK method
+  sends an empty request body, so it cannot work through the SDK at all.
+- Listing: `api.list_items(akeyless.ListItems(path="/keyward",
+  type=["dynamic-secret"], token=...))`. Better than `dynamic_secret_list`, which
+  takes no path filter.
+
 ## Still UNCONFIRMED
 
-- **Python SDK method names** (`get_dynamic_secret_value`, `list_items`) — verify when
-  writing the M1 client wrapper.
 - Whether the get-value response shape varies by producer type or CLI/SDK version.
   The shape above is authoritative for PostgreSQL + CLI 1.140.0 only.
+- Whether `tmp_creds_id` for dynamic-secret-tmp-creds-delete equals the `id` field
+  from the get-value payload (== the tmp username) or an internal id from
+  tmp-creds-get. Resolve live before recording the break-glass demo (M2/D7).

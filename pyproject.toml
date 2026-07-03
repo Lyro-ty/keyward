@@ -30,6 +30,9 @@ dependencies = [
 [project.urls]
 Repository = "https://github.com/Lyro-ty/keyward"
 
+[project.entry-points."keyward.providers"]
+postgres = "keyward.providers.postgres:PostgresProvider"
+
 [dependency-groups]
 dev = [
     "pytest==9.1.1",
@@ -65,6 +68,11 @@ select = [
 python_version = "3.11"
 strict = true
 files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["akeyless", "akeyless.*"]
+follow_imports = "skip"
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
