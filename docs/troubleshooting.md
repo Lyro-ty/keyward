@@ -232,3 +232,48 @@ identity the error names.
 *Feedback candidate:* "failed to obtain upload secret credentials" does not say WHICH
 identity was denied doing WHAT. Surfacing "the Gateway (p-xxxx) lacks target create
 permission" would make this self-service.
+
+## Producer create fails: "pq: password authentication failed for user postgres"
+
+**Symptom:** creating the dynamic secret producer fails while testing the DB
+connection through the Gateway:
+
+```
+failed to create producer: Failed to create ds producer. Status 400 Bad Request.
+Body: failed to initialize postgres DB connection: postgres: could not establish a
+connection: pq: password authentication failed for user "postgres"
+```
+
+**Diagnosis:** the password stored in the Akeyless target did not match what the
+running Postgres actually enforces. Two traps stacked here:
+
+- The official postgres image applies `POSTGRES_PASSWORD` only on FIRST init of the
+  data directory. The data directory lives in an anonymous Docker volume that
+  survives `docker compose up --force-recreate`. Editing `.env` later changes
+  nothing in the live database.
+- Do not test the password from inside the container. The image's default pg_hba
+  trusts loopback, so `docker exec ... psql -h 127.0.0.1` accepts ANY password.
+  Test over the network instead:
+
+```
+docker run --rm --network docker-compose_default -e PGPASSWORD=<pwd> \
+  postgres:16 psql -h postgres -U postgres -d keyward -c 'select 1'
+```
+
+**Resolution:** align `.env` with the password stored in the target, then wipe and
+reinitialize the database (it is disposable; seed data reloads from initdb/):
+
+```
+docker compose rm -sfv postgres
+docker compose up -d
+```
+
+The `-v` flag matters: it removes the anonymous data volume. Without it the old
+password comes back with the new container.
+
+Validation step: the network psql test above returns rows, and the producer create
+command completes without error.
+
+**Prevention:** treat the target password and `POSTGRES_PASSWORD` as one value with
+two copies. If they ever drift, either reinitialize the database or update the
+target with `akeyless target update db ... --pwd`.
