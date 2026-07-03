@@ -1,6 +1,6 @@
 """The ABCs enforce their contract shape: abstract methods must be implemented."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from pydantic import SecretStr
@@ -51,7 +51,7 @@ def test_concrete_subclasses_satisfy_contracts() -> None:
         username="tmp.u",
         password=SecretStr("p"),
         lease_id="l",
-        lease_duration="60m",
+        ttl=timedelta(minutes=5),
         issued_at=datetime.now(UTC),
     )
     result = provider.execute(credential, ExecutionRequest(operation="echo"))

@@ -18,10 +18,10 @@ SENTINEL_PASSWORD = "SENTINEL-pg-password-3c7a"
 def make_credential(password: str = SENTINEL_PASSWORD) -> EphemeralCredential:
     return EphemeralCredential(
         target_ref="analytics-ro",
-        username="tmp.p-abc123",
+        username="tmp_p-abc123",
         password=SecretStr(password),
         lease_id="lease/xyz",
-        lease_duration="60m",
+        ttl=timedelta(minutes=5),
         issued_at=datetime.now(UTC),
     )
 
@@ -46,7 +46,7 @@ def test_credential_password_never_leaks_in_text_forms() -> None:
 def test_credential_nonsecret_fields_remain_auditable() -> None:
     cred = make_credential()
     dump = cred.model_dump_json()
-    assert "tmp.p-abc123" in dump
+    assert "tmp_p-abc123" in dump
     assert "lease/xyz" in dump
 
 

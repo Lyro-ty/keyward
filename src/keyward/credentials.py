@@ -31,10 +31,12 @@ class Token(BaseModel):
 
 
 class EphemeralCredential(BaseModel):
-    """A just-in-time credential minted by Akeyless (e.g. a tmp.* Postgres user).
+    """A just-in-time credential minted by Akeyless (e.g. a tmp_* Postgres user).
 
-    Mirrors the dynamic-secret retrieval payload (SPEC §10.4). ``lease_id`` is
-    safe to audit; ``password`` is not.
+    Field mapping follows the live-confirmed get-value payload
+    (docs/akeyless-verified.md): ``user`` -> username, ``id`` -> lease_id,
+    ``ttl_in_minutes`` -> ttl. ``lease_id`` and ``username`` are safe to audit;
+    ``password`` is not.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -43,6 +45,13 @@ class EphemeralCredential(BaseModel):
     username: str
     password: SecretStr
     lease_id: str
-    lease_duration: str
-    lease_renewable: bool = False
+    ttl: timedelta
     issued_at: datetime
+
+    @property
+    def expires_at(self) -> datetime:
+        return self.issued_at + self.ttl
+
+    def is_expired(self, now: datetime | None = None) -> bool:
+        now = now or datetime.now(UTC)
+        return now >= self.expires_at - EXPIRY_SKEW
