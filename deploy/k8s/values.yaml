@@ -1,0 +1,9 @@
+# Akeyless Gateway on kind — minimal demo values (official chart: akeyless/akeyless-gateway).
+# The access key comes from a pre-created Secret, never from this file:
+#   kubectl create secret generic access-key -n akeyless \
+#     --from-literal=gateway-access-key='<GATEWAY_ACCESS_KEY>'
+globalConfig:
+  gatewayAuth:
+    gatewayAccessId: "p-6zuav45ne6etam" # the gateway identity (/Keyward Test)
+    gatewayAccessType: access_key
+    gatewayCredentialsExistingSecret: access-key
