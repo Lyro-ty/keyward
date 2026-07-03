@@ -3,6 +3,10 @@
 *.pem
 *.key
 
+# Audit chains are runtime artifacts, never committed
+chain.jsonl
+*.chain.jsonl
+
 # Python
 __pycache__/
 *.py[cod]

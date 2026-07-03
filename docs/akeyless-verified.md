@@ -87,4 +87,10 @@ Differences from what SPEC §10.4 led us to expect:
   The shape above is authoritative for PostgreSQL + CLI 1.140.0 only.
 - Whether `tmp_creds_id` for dynamic-secret-tmp-creds-delete equals the `id` field
   from the get-value payload (== the tmp username) or an internal id from
-  tmp-creds-get. Resolve live before recording the break-glass demo (M2/D7).
+  tmp-creds-get. Resolve live before recording the break-glass demo (D7).
+  CLI spelling now CONFIRMED: `akeyless dynamic-secret tmp-creds get|delete|update
+  --name <path> --gateway-url <url>`. Note the invoking identity needs BOTH a SaaS
+  role with read on the producer item AND gateway authorization (allow-list entry
+  or the gateway's own identity) — agent-tier identities get 401
+  NotAllowedForThisGateway on tmp-creds routes, which is correct posture:
+  break-glass is an operator power, not an agent power.

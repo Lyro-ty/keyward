@@ -25,10 +25,15 @@ dependencies = [
     "pydantic-settings==2.14.2",
     "akeyless==5.0.28",
     "psycopg[binary]==3.3.4",
+    "cryptography==49.0.0",
+    "pyyaml==6.0.3",
 ]
 
 [project.urls]
 Repository = "https://github.com/Lyro-ty/keyward"
+
+[project.scripts]
+keyward-verify = "keyward_verify.__main__:main"
 
 [project.entry-points."keyward.providers"]
 postgres = "keyward.providers.postgres:PostgresProvider"
@@ -38,10 +43,11 @@ dev = [
     "pytest==9.1.1",
     "ruff==0.15.20",
     "mypy==2.1.0",
+    "types-pyyaml==6.0.12.20260518",
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/keyward"]
+packages = ["src/keyward", "src/keyward_verify"]
 
 [tool.ruff]
 line-length = 100

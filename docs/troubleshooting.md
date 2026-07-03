@@ -277,3 +277,35 @@ command completes without error.
 **Prevention:** treat the target password and `POSTGRES_PASSWORD` as one value with
 two copies. If they ever drift, either reinitialize the database or update the
 target with `akeyless target update db ... --pwd`.
+
+## tmp-creds routes return 401 NotAllowedForThisGateway for the agent identity
+
+**Symptom:** the agent identity can mint credentials, but enumerating or revoking
+temp creds fails:
+
+```
+Status 401 Unauthorized, Error: NotAllowedForThisGateway. Message: Invalid client
+credentials - AccessId p-xxxx isn't authorized to perform actions on this route
+```
+
+**Diagnosis:** temp-creds management (`dynamic-secret tmp-creds get|delete`) is a
+Gateway management route. It requires the caller to be on the Gateway's
+`ALLOWED_ACCESS_PERMISSIONS` list (or be the Gateway's own identity), on top of
+having a SaaS role that can read the producer item. A least-privilege agent
+identity has neither, by design.
+
+**Resolution:** run break-glass revocation as the operator identity from a second
+terminal:
+
+```
+akeyless dynamic-secret tmp-creds get --name /keyward/pg-readonly --gateway-url http://localhost:18000
+akeyless dynamic-secret tmp-creds delete --name /keyward/pg-readonly --tmp-creds-id <id> --gateway-url http://localhost:18000
+```
+
+The operator identity must be in the gateway compose `.env` as `CLI_ACCESS_ID` and
+hold an admin (or suitably scoped) SaaS role.
+
+**Prevention:** decide revocation authority up front. Keyward's stance: the agent
+never holds gateway-management permissions; break-glass is an operator action.
+This is a feature, not a limitation; an injected agent must not be able to manage
+the gateway it depends on.

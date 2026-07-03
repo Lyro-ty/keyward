@@ -32,3 +32,11 @@ class CredentialFetchError(KeywardError):
 
 class RevocationError(KeywardError):
     """A break-glass revocation could not be completed platform-side."""
+
+
+class AuditWriteError(KeywardError):
+    """An audit entry could not be appended. Execution must not proceed (D5.2)."""
+
+
+class PolicyDeniedError(KeywardError):
+    """The policy engine denied the request. Default-deny; deny always wins."""

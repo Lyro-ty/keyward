@@ -1,0 +1,10 @@
+# Reference agent policy: default deny; this allow-list is the ONLY grant.
+# The identity is the agent's Akeyless access_id ("*" accepts any identity
+# for local demos; pin it to your agent's p-... id in anything real).
+version: 1
+rules:
+  - identity: "*"
+    target: "analytics-ro"
+    operation: "query"
+    effect: allow
+    require_justification: false

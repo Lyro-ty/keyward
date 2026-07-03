@@ -1,26 +1,31 @@
 """Reference agent: answers "summarize yesterday's signups" without ever seeing a credential.
 
-The agent's code path proves the core claim: it holds a broker and a provider,
-asks for a capability, and receives ROWS. The tmp_* username is printed (it is
-audit-safe); the password exists only inside the broker/provider hop.
+Every run goes through AgentSession: policy decision -> audit -> mint -> audit
+-> execute -> audit. The chain file (chain.jsonl) is offline-verifiable with
+`keyward-verify`. The tmp_* username is printed (audit-safe); the password
+exists only inside the broker/provider hop.
 
 Run:  uv run python examples/reference_agent/agent.py
-      uv run python examples/reference_agent/agent.py --loop 10   # for the break-glass demo
+      uv run python examples/reference_agent/agent.py --target prod-rw   # audited deny
+      uv run python examples/reference_agent/agent.py --loop 10          # break-glass demo
 """
 
 import argparse
 import sys
 import time
 import uuid
+from pathlib import Path
 
 from keyward.akeyless_sdk import SdkAkeylessClient, gateway_api_host
+from keyward.audit import AuditChain
 from keyward.auth import ApiKeyAuthProvider, UniversalIdentityAuthProvider
 from keyward.auth.base import AuthProvider
 from keyward.broker import CredentialBroker
 from keyward.config import AuthType, KeywardSettings, load_settings
-from keyward.errors import ConfigError, KeywardError
-from keyward.providers import ExecutionRequest
+from keyward.errors import ConfigError, KeywardError, PolicyDeniedError
+from keyward.policy import PolicyEngine
 from keyward.providers.postgres import PostgresProvider
+from keyward.session import AgentSession
 
 SIGNUP_SUMMARY_SQL = """
 select count(*) as signups,
@@ -48,6 +53,9 @@ def main() -> int:
     parser.add_argument("--db-host", default="localhost")
     parser.add_argument("--db-port", type=int, default=5432)
     parser.add_argument("--db-name", default="keyward")
+    parser.add_argument("--policy", type=Path, default=Path("examples/reference_agent/policy.yaml"))
+    parser.add_argument("--chain", type=Path, default=Path("chain.jsonl"))
+    parser.add_argument("--justification", default=None)
     parser.add_argument(
         "--loop",
         type=int,
@@ -63,19 +71,35 @@ def main() -> int:
 
     client = SdkAkeylessClient(gateway_api_host(settings.gateway_url))
     auth = build_auth(settings, client)
-    broker = CredentialBroker(client=client, auth=auth, targets={args.target: args.secret_path})
-    provider = PostgresProvider(host=args.db_host, dbname=args.db_name, port=args.db_port)
     session_id = f"refagent-{uuid.uuid4().hex[:8]}"
+    session = AgentSession(
+        session_id=session_id,
+        auth=auth,
+        broker=CredentialBroker(client=client, auth=auth, targets={args.target: args.secret_path}),
+        policy=PolicyEngine.from_yaml(args.policy),
+        chain=AuditChain.open(
+            path=args.chain, session_id=session_id, identity=auth.identity_descriptor()
+        ),
+        providers={
+            args.target: PostgresProvider(host=args.db_host, dbname=args.db_name, port=args.db_port)
+        },
+    )
 
     print(f"identity : {auth.identity_descriptor()}")
     print(f"session  : {session_id}")
+    print(f"chain    : {args.chain}")
 
     while True:
-        credential = broker.fetch(session_id, args.target)
-        print(f"lease    : {credential.username} (expires {credential.expires_at:%H:%M:%S})")
-        result = provider.execute(
-            credential, ExecutionRequest(operation="query", arguments={"sql": SIGNUP_SUMMARY_SQL})
-        )
+        try:
+            result = session.run(
+                args.target,
+                "query",
+                {"sql": SIGNUP_SUMMARY_SQL},
+                justification=args.justification,
+            )
+        except PolicyDeniedError as exc:
+            print(f"DENIED (audited): {exc}", file=sys.stderr)
+            return 3
         if not result.success:
             print(f"query failed: {result.error}", file=sys.stderr)
             return 1
