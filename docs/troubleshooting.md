@@ -309,3 +309,39 @@ hold an admin (or suitably scoped) SaaS role.
 never holds gateway-management permissions; break-glass is an operator action.
 This is a feature, not a limitation; an injected agent must not be able to manage
 the gateway it depends on.
+
+## Pod auth fails: "tokenreviews.authentication.k8s.io is forbidden"
+
+**Symptom:** `akeyless auth --access-type k8s` from a pod fails and the Gateway error
+names a ServiceAccount:
+
+```
+failed to verify Kubernetes JWT via review API. error: failed to authenticate K8s
+cluster with TokenReview, error: tokenreviews.authentication.k8s.io is forbidden:
+User "system:serviceaccount:akeyless:default" cannot create resource "tokenreviews"
+```
+
+**Diagnosis:** the Gateway validates pod tokens by calling the cluster TokenReview
+API as its own ServiceAccount (`--use-gw-service-account`). The Helm chart runs the
+gateway as the namespace `default` ServiceAccount, which has no TokenReview
+permission out of the box. The error message tells you exactly which ServiceAccount
+needs the grant.
+
+**Resolution:** bind the standard delegator ClusterRole to the ServiceAccount named
+in the error:
+
+```
+kubectl create clusterrolebinding akeyless-gw-tokenreview \
+  --clusterrole=system:auth-delegator \
+  --serviceaccount=akeyless:default
+```
+
+Validation step: rerun the pod auth; it prints `Authentication succeeded.`
+
+**Prevention:** treat the ClusterRoleBinding as part of the gateway install (runbook
+chapter 2, step 4). Verify before the first auth attempt:
+`kubectl auth can-i create tokenreviews.authentication.k8s.io --as=system:serviceaccount:akeyless:default`
+
+*Feedback candidate:* the Helm chart could ship an optional tokenReviewer RBAC
+manifest (or a values flag) for the --use-gw-service-account path; today the k8s-auth
+docs show the reviewer objects only for the external-gateway path.
