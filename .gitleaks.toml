@@ -1,0 +1,11 @@
+# Extends the default gitleaks rules; see docs/threat-model.md (supply chain row).
+[extend]
+useDefault = true
+
+# The test suite plants deliberately fake secrets (leak-scan sentinels) to assert
+# that redaction works. They all carry the SENTINEL- marker and match no real
+# credential format. Allowlist the marker, not the files: a real secret pasted
+# into a test must still fail the scan.
+[allowlist]
+description = "Keyward leak-scan sentinel values in tests"
+regexes = ['''SENTINEL-[a-zA-Z-]+-[0-9a-f]{4}''']
