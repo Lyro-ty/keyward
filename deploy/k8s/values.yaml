@@ -7,3 +7,10 @@ globalConfig:
     gatewayAccessId: "p-6zuav45ne6etam" # the gateway identity (/Keyward Test)
     gatewayAccessType: access_key
     gatewayCredentialsExistingSecret: access-key
+  # Only listed identities may manage this gateway (same rule as the compose
+  # gateway's ALLOWED_ACCESS_PERMISSIONS; see docs/troubleshooting.md entry 6).
+  allowedAccessPermissions:
+    - name: operator-admin
+      access_id: "p-qqaiqlacyxr9am" # /admin-key (operator CLI)
+      permissions:
+        - admin
