@@ -24,3 +24,10 @@ build/
 # Editors
 .idea/
 .vscode/
+
+# Build-process internals: local only, never pushed (private copies in ~/keyward-private)
+SPEC.md
+SPEC-ADDENDUM.md
+BUILD-PLAN.md
+CLAUDE.md
+.claude/
