@@ -1,7 +1,8 @@
 """Audit chain contract: genesis, hash-linking, Ed25519 signatures, tamper evidence.
 
 Ported discipline from BLACKICE (canonical JSON, genesis seed, prev-hash chaining);
-signatures and the offline verifier are Keyward additions (SPEC-ADDENDUM D5.1).
+signatures and the offline verifier are Keyward additions (see docs/threat-model.md,
+key custody).
 """
 
 import json

@@ -1,14 +1,14 @@
 # Akeyless API shapes — verified against live docs
 
 **Purpose:** working reference for integration code. Every entry below was confirmed
-against docs.akeyless.io on 2026-07-02 (VERIFY discipline, SPEC-ADDENDUM D8). Where the
-live docs contradict SPEC.md Part 10, this file wins.
+against docs.akeyless.io on 2026-07-02, or observed live against a real Gateway. Where
+common assumptions or older references contradict this file, this file wins.
 
-## Corrections to SPEC.md Part 10
+## Corrections to commonly assumed shapes
 
 - **Gateway ports.** Current Gateway serves everything on port **8000**: console at
   `/console`, REST API at `/api/v1` and `/api/v2`. The 8081 REST / 18888 UI layout in
-  SPEC §10.4 is the legacy `akeyless/base` image. Port 5696 is KMIP only.
+  older references is the legacy `akeyless/base` image. Port 5696 is KMIP only.
   Source: https://docs.akeyless.io/docs/gateway-deploy-standalone-docker.md
 - **Producer statement flags.** CLI: `--postgresql-statements` and
   `--postgresql-revoke-statement`. REST/Python SDK use different names:
@@ -48,7 +48,7 @@ Observed against a real Gateway (CLI 1.140.0, PostgreSQL producer, 5m TTL):
 }
 ```
 
-Differences from what SPEC §10.4 led us to expect:
+Differences from what the platform docs led us to expect:
 
 - Field names are `user` and `id`, not `username` / `lease_id`. In this payload `id`
   equals `user`; treat `id` as the lease handle.

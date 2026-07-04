@@ -1,7 +1,7 @@
 """Leak-scan seed tests: secret material must never survive repr/str/JSON dumps.
 
 These are the M0 seed of the security invariant "secrets live in memory only,
-never in logs or artifacts" (CLAUDE.md, SPEC §6.2). Later milestones extend
+never in logs or artifacts" (see docs/threat-model.md). Later milestones extend
 this to scanning audit chains and demo output for the same sentinel values.
 """
 

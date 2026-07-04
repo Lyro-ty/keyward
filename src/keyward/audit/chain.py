@@ -5,7 +5,7 @@ canonical JSON, prev-hash linking, resume-from-tail). Keyward additions:
 per-session Ed25519 signatures with the public key recorded in a genesis
 entry, JSONL for offline verification, and fail-closed append.
 
-Key custody (SPEC-ADDENDUM D5.1): the signing key lives in process memory,
+Key custody (see docs/threat-model.md): the signing key lives in process memory,
 so a fully compromised writer can sign forged entries. The chain is
 tamper-evident against post-hoc modification by third parties, NOT against
 a malicious writer; `akeyless_request_id` correlation covers that gap.

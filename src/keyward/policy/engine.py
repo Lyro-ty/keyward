@@ -1,4 +1,4 @@
-"""Default-deny policy engine (SPEC-ADDENDUM D2 minimal scope).
+"""Default-deny policy engine (deliberately minimal v1 scope).
 
 Semantics: a request is allowed only if at least one allow rule matches AND no
 deny rule matches AND the matched allow's justification requirement is met.

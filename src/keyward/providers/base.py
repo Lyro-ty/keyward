@@ -1,7 +1,7 @@
 """TargetProvider abstract base.
 
 v1 implementation (M1): PostgresProvider. AwsProvider and HttpProvider are
-roadmap (SPEC-ADDENDUM D2).
+roadmap.
 """
 
 from abc import ABC, abstractmethod
